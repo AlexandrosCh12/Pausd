@@ -1,9 +1,11 @@
-import * as Haptics from 'expo-haptics';
-import { useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
 import { ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+
+import * as Haptics from 'expo-haptics';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
+
 import MoodFaces from '@/src/components/MoodFaces';
 import {
   EVENT_TYPE_LABELS,
@@ -36,7 +38,12 @@ const EVENT_OPTIONS: { id: EventId; label: string }[] = [
   { id: 'other', label: 'Other' },
 ];
 
-function ProgressDots({ active }: { active: number }): React.JSX.Element {
+interface ProgressDotsProps {
+  active: number;
+}
+
+/** Step indicator dots for the pre-event wizard. */
+function ProgressDots({ active }: ProgressDotsProps): React.JSX.Element {
   return (
     <View style={styles.dotsRow}>
       {[0, 1, 2, 3].map((i) => {
@@ -59,7 +66,13 @@ function ProgressDots({ active }: { active: number }): React.JSX.Element {
   );
 }
 
-function EventIcon({ id, selected }: { id: EventId; selected: boolean }): React.JSX.Element {
+interface EventIconProps {
+  id: EventId;
+  selected: boolean;
+}
+
+/** Icon for each event type option. */
+function EventIcon({ id, selected }: EventIconProps): React.JSX.Element {
   const stroke = selected ? colors.companionAccent : colors.companionText;
   const sw = 1.6;
   switch (id) {
@@ -134,6 +147,7 @@ function EventIcon({ id, selected }: { id: EventId; selected: boolean }): React.
   }
 }
 
+/** Back chevron in the wizard header. */
 function ChevronBack(): React.JSX.Element {
   return (
     <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
@@ -142,6 +156,7 @@ function ChevronBack(): React.JSX.Element {
   );
 }
 
+/** Large checkmark on the protocol completion step. */
 function CompletionCheck(): React.JSX.Element {
   return (
     <Svg width={72} height={72} viewBox="0 0 72 72" fill="none">
@@ -157,15 +172,17 @@ function CompletionCheck(): React.JSX.Element {
   );
 }
 
+/** Multi-step pre-event wizard: event, time, mood, then chained protocol. */
 export default function PreEventScreen(): React.JSX.Element {
   const router = useRouter();
   const params = useLocalSearchParams<{ completion?: string; eventType?: string }>();
 
-  const [step, setStep] = React.useState(1);
+  const [step, setStep] = React.useState<number>(1);
   const [eventType, setEventType] = React.useState<EventId | null>(null);
   const [timeAvailable, setTimeAvailable] = React.useState<number | null>(null);
   const [currentMood, setCurrentMood] = React.useState<number | null>(null);
 
+  // Deep-link into completion step when returning from protocol.
   React.useEffect(() => {
     const c = typeof params.completion === 'string' ? params.completion : params.completion?.[0];
     const et = typeof params.eventType === 'string' ? params.eventType : params.eventType?.[0];

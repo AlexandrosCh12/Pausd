@@ -1,9 +1,11 @@
-import * as Haptics from 'expo-haptics';
-import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, StatusBar, Text, TouchableOpacity, View } from 'react-native';
+
+import * as Haptics from 'expo-haptics';
+import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path } from 'react-native-svg';
+
 import MoodFaceSVG from '@/src/components/MoodFaceSVG';
 import { colors } from '@/src/constants/theme';
 import { useModeStore } from '@/src/store/useModeStore';
@@ -11,6 +13,7 @@ import { useMoodStore } from '@/src/store/useMoodStore';
 
 const ACCENT = colors.crisisAccent;
 
+/** Checkmark inside the completion celebration ring. */
 function CheckmarkIcon(): React.JSX.Element {
   return (
     <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
@@ -25,6 +28,7 @@ function CheckmarkIcon(): React.JSX.Element {
   );
 }
 
+/** Post-session screen: celebration, mood check-in, go again or return home. */
 export default function CompletionScreen(): React.JSX.Element {
   const router = useRouter();
   const setCrisisMode = useModeStore((s) => s.setCrisisMode);
@@ -34,6 +38,7 @@ export default function CompletionScreen(): React.JSX.Element {
   const scaleAnim = useRef(new Animated.Value(0.6)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
 
+  // Entrance animation for checkmark and copy.
   useEffect(() => {
     Animated.parallel([
       Animated.spring(scaleAnim, { toValue: 1, friction: 6, useNativeDriver: true }),
@@ -41,18 +46,22 @@ export default function CompletionScreen(): React.JSX.Element {
     ]).start();
   }, [opacityAnim, scaleAnim]);
 
-  const handleMoodSelect = async (score: number) => {
+  const handleMoodSelect = async (score: number): Promise<void> => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setActiveScore(score);
     addEntry(score);
   };
 
-  const goAgain = async () => {
+  const onMoodPress = (score: number): void => {
+    void handleMoodSelect(score);
+  };
+
+  const goAgain = async (): Promise<void> => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     router.back();
   };
 
-  const imOkay = async () => {
+  const imOkay = async (): Promise<void> => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setCrisisMode(false);
     router.replace('/(tabs)/index');
@@ -148,7 +157,7 @@ export default function CompletionScreen(): React.JSX.Element {
           </Text>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             {[1, 2, 3, 4, 5].map((score) => (
-              <TouchableOpacity key={score} onPress={() => handleMoodSelect(score)} activeOpacity={0.7}>
+              <TouchableOpacity key={score} onPress={() => onMoodPress(score)} activeOpacity={0.7}>
                 <MoodFaceSVG score={score} active={activeScore === score} variant="completion" />
               </TouchableOpacity>
             ))}

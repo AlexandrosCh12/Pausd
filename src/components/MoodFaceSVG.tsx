@@ -1,21 +1,36 @@
 import React from 'react';
+
 import Svg, { Circle, Line, Path } from 'react-native-svg';
+
+import { colors } from '@/src/constants/theme';
 
 export type MoodFaceVariant = 'crisis' | 'companion' | 'completion';
 
-interface Props {
+interface MoodFaceSVGProps {
   score: number;
   active: boolean;
   variant?: MoodFaceVariant;
 }
 
-const VARIANT_STROKES: Record<MoodFaceVariant, { active: string; inactive: string; inactiveOpacity: number }> = {
-  crisis: { active: '#7854C8', inactive: '#FFFFFF', inactiveOpacity: 0.22 },
-  companion: { active: '#7854C8', inactive: '#1A1A1A', inactiveOpacity: 0.18 },
-  completion: { active: '#7854C8', inactive: '#FFFFFF', inactiveOpacity: 0.2 },
+const VARIANT_STROKES: Record<
+  MoodFaceVariant,
+  { active: string; inactive: string; inactiveOpacity: number }
+> = {
+  crisis: { active: colors.crisisAccent, inactive: colors.crisisText, inactiveOpacity: 0.22 },
+  companion: {
+    active: colors.companionAccent,
+    inactive: colors.companionText,
+    inactiveOpacity: 0.18,
+  },
+  completion: { active: colors.crisisAccent, inactive: colors.crisisText, inactiveOpacity: 0.2 },
 };
 
-export default function MoodFaceSVG({ score, active, variant = 'crisis' }: Props): React.JSX.Element {
+/** Renders a mood score (1–5) as a simple face icon for crisis, companion, or completion UI. */
+export default function MoodFaceSVG({
+  score,
+  active,
+  variant = 'crisis',
+}: MoodFaceSVGProps): React.JSX.Element {
   const palette = VARIANT_STROKES[variant];
   const stroke = active ? palette.active : palette.inactive;
   const strokeWidth = active ? 1.7 : 1.3;

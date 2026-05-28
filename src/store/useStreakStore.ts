@@ -1,6 +1,12 @@
+/**
+ * Streak store: consecutive-day activity and milestone badges.
+ * Persisted to AsyncStorage under `pausd-streak`.
+ */
+
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+
 import type { StreakData } from '../types';
 import { checkInToday as calcCheckIn } from '../utils/streak';
 
@@ -21,11 +27,25 @@ const defaultState: StreakData = {
 export const useStreakStore = create<StreakStore>()(
   persist(
     (set, get) => ({
+      // ─── State ───────────────────────────────────────────────────────────
       ...defaultState,
       hydrated: false,
-      setHydrated: (hydrated) => set({ hydrated }),
-      checkInToday: () => set((state) => calcCheckIn(state)),
-      getBadges: () => get().earnedBadges,
+
+      // ─── Actions ─────────────────────────────────────────────────────────
+      /** Marks store as rehydrated from AsyncStorage. */
+      setHydrated: (hydrated: boolean): void => {
+        set({ hydrated });
+      },
+
+      /** Records activity for today and updates streak / badges. */
+      checkInToday: (): void => {
+        set((state) => calcCheckIn(state));
+      },
+
+      /** Returns earned milestone badge labels. */
+      getBadges: (): string[] => {
+        return get().earnedBadges;
+      },
     }),
     {
       name: 'pausd-streak',

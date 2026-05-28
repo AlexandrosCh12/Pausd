@@ -1,11 +1,26 @@
-import { Tabs } from 'expo-router';
 import React from 'react';
+
+import { Tabs } from 'expo-router';
+
 import { TabBreatheIcon, TabHomeIcon, TabJournalIcon } from '@/src/components/icons/TabBarIcons';
 import { colors } from '@/src/constants/theme';
 import { useModeStore } from '@/src/store/useModeStore';
 
+/** Bottom tab navigator; hidden while crisis home is active. */
 export default function TabLayout(): React.JSX.Element {
   const isCrisisMode = useModeStore((s) => s.isCrisisMode);
+
+  const renderHomeIcon = ({ color }: { color: string }): React.JSX.Element => (
+    <TabHomeIcon color={color} />
+  );
+
+  const renderBreatheIcon = ({ color }: { color: string }): React.JSX.Element => (
+    <TabBreatheIcon color={color} />
+  );
+
+  const renderJournalIcon = ({ color }: { color: string }): React.JSX.Element => (
+    <TabJournalIcon color={color} />
+  );
 
   return (
     <Tabs
@@ -29,19 +44,19 @@ export default function TabLayout(): React.JSX.Element {
       <Tabs.Screen
         name="index"
         options={{
-          tabBarIcon: ({ color }) => <TabHomeIcon color={color} />,
+          tabBarIcon: renderHomeIcon,
         }}
       />
       <Tabs.Screen
         name="breathe"
         options={{
-          tabBarIcon: ({ color }) => <TabBreatheIcon color={color} />,
+          tabBarIcon: renderBreatheIcon,
         }}
       />
       <Tabs.Screen
         name="journal"
         options={{
-          tabBarIcon: ({ color }) => <TabJournalIcon color={color} />,
+          tabBarIcon: renderJournalIcon,
         }}
       />
     </Tabs>

@@ -1,7 +1,8 @@
-import * as Haptics from 'expo-haptics';
-import { useRouter } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, StatusBar, Text, TouchableOpacity, View } from 'react-native';
+
+import * as Haptics from 'expo-haptics';
+import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, {
   Circle,
@@ -12,9 +13,10 @@ import Svg, {
   Stop,
   Text as SvgText,
 } from 'react-native-svg';
-import SettingsModal from '@/src/components/SettingsModal';
+
 import MoodFaceSVG from '@/src/components/MoodFaceSVG';
-import { techniques } from '@/src/constants/breathing';
+import SettingsModal from '@/src/components/SettingsModal';
+import { techniques, type BreathingTechnique } from '@/src/constants/breathing';
 import { colors } from '@/src/constants/theme';
 import { useModeStore } from '@/src/store/useModeStore';
 import { useMoodStore } from '@/src/store/useMoodStore';
@@ -22,6 +24,7 @@ import { useStreakStore } from '@/src/store/useStreakStore';
 
 const ACCENT = colors.companionAccent;
 
+/** Small lung icon for featured technique row. */
 function LungIcon(): React.JSX.Element {
   return (
     <Svg width={15} height={15} viewBox="0 0 24 24" fill="none">
@@ -43,6 +46,7 @@ function LungIcon(): React.JSX.Element {
   );
 }
 
+/** Streak flame icon. */
 function FlameIcon(): React.JSX.Element {
   return (
     <Svg width={10} height={10} viewBox="0 0 24 24" fill="none">
@@ -51,6 +55,7 @@ function FlameIcon(): React.JSX.Element {
   );
 }
 
+/** Settings / profile affordance in companion header. */
 function ProfileIcon(): React.JSX.Element {
   return (
     <Svg width={22} height={22} viewBox="0 0 24 24" fill="none">
@@ -65,7 +70,14 @@ function ProfileIcon(): React.JSX.Element {
   );
 }
 
-const getMirrorStatement = () => {
+interface MirrorStatement {
+  pre: string;
+  headline: string;
+  sub: string;
+}
+
+/** Time-of-day copy for the crisis home hero. */
+const getMirrorStatement = (): MirrorStatement => {
   const h = new Date().getHours();
   if (h >= 6 && h < 9) {
     return {
@@ -109,6 +121,7 @@ const getMirrorStatement = () => {
   };
 };
 
+/** Default crisis session technique by time of day. */
 const getCrisisTechniqueId = (): string => {
   const h = new Date().getHours();
   if (h >= 6 && h < 11) return 'box';
@@ -116,6 +129,7 @@ const getCrisisTechniqueId = (): string => {
   return '478';
 };
 
+/** Companion header greeting by time of day. */
 const getTimeGreeting = (): string => {
   const h = new Date().getHours();
   if (h < 12) return 'Good morning';
@@ -123,6 +137,7 @@ const getTimeGreeting = (): string => {
   return 'Good evening';
 };
 
+/** Uppercase label above featured technique card. */
 const getFeaturedLabel = (): string => {
   const h = new Date().getHours();
   if (h >= 5 && h < 11) return 'GOOD FOR MORNINGS';
@@ -132,7 +147,8 @@ const getFeaturedLabel = (): string => {
   return 'PREPARE FOR SLEEP';
 };
 
-const getFeaturedTechnique = () => {
+/** Technique highlighted on companion home based on time of day. */
+const getFeaturedTechnique = (): BreathingTechnique => {
   const h = new Date().getHours();
   if (h >= 5 && h < 11) return techniques.find((t) => t.id === 'box') ?? techniques[0];
   if (h >= 11 && h < 14) return techniques.find((t) => t.id === '55') ?? techniques[0];
@@ -140,6 +156,7 @@ const getFeaturedTechnique = () => {
   return techniques.find((t) => t.id === '478') ?? techniques[0];
 };
 
+/** One-line mood summary under companion check-in faces. */
 const getMoodMessage = (score: number | null): string => {
   if (score === null) return "You haven't checked in today.";
   if (score === 1) return "Rough day. That's okay. You showed up.";
@@ -150,6 +167,7 @@ const getMoodMessage = (score: number | null): string => {
   return "You haven't checked in today.";
 };
 
+/** Crisis mode home: quick breathe, grounding, and companion switch. */
 function CrisisHome(): React.JSX.Element {
   const router = useRouter();
   const setCrisisMode = useModeStore((s) => s.setCrisisMode);
@@ -158,8 +176,9 @@ function CrisisHome(): React.JSX.Element {
   const orb2Anim = useRef(new Animated.Value(1)).current;
   const orb3Anim = useRef(new Animated.Value(1)).current;
 
+  // Pulsing background orbs behind crisis CTA.
   useEffect(() => {
-    const animate = (anim: Animated.Value, toValue: number, duration: number, delay: number) => {
+    const animate = (anim: Animated.Value, toValue: number, duration: number, delay: number): void => {
       Animated.loop(
         Animated.sequence([
           Animated.delay(delay),
@@ -399,6 +418,7 @@ function CrisisHome(): React.JSX.Element {
   );
 }
 
+/** Companion mode home: mood check-in, chart, streak, and crisis entry. */
 function CompanionHome(): React.JSX.Element {
   const router = useRouter();
   const setCrisisMode = useModeStore((s) => s.setCrisisMode);
@@ -406,7 +426,7 @@ function CompanionHome(): React.JSX.Element {
   const getTodayEntry = useMoodStore((s) => s.getTodayEntry);
   const entries = useMoodStore((s) => s.entries);
   const currentStreak = useStreakStore((s) => s.currentStreak);
-  const [settingsVisible, setSettingsVisible] = useState(false);
+  const [settingsVisible, setSettingsVisible] = useState<boolean>(false);
   const [chartType, setChartType] = useState<'bars' | 'line'>('bars');
   const pulseAnim = useRef(new Animated.Value(1)).current;
 
@@ -448,6 +468,7 @@ function CompanionHome(): React.JSX.Element {
   };
   const insight = getInsight();
 
+  // Pulse animation on featured technique orb.
   useEffect(() => {
     Animated.loop(
       Animated.sequence([
@@ -1042,6 +1063,7 @@ function CompanionHome(): React.JSX.Element {
   );
 }
 
+/** Tab home: renders crisis or companion layout based on mode store. */
 export default function HomeScreen(): React.JSX.Element {
   const isCrisisMode = useModeStore((s) => s.isCrisisMode);
   return isCrisisMode ? <CrisisHome /> : <CompanionHome />;

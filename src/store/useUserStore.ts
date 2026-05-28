@@ -1,8 +1,15 @@
+/**
+ * User preferences store: mode, Pro unlock, notifications, and onboarding state.
+ * Persisted to AsyncStorage under `pausd-user`.
+ */
+
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
+
 import type { Mode, UserPrefs } from '../types';
 
+/** Coerces persisted or legacy values to boolean. */
 function coerceBool(value: unknown, fallback: boolean): boolean {
   if (typeof value === 'boolean') return value;
   if (value === 'true') return true;
@@ -10,6 +17,7 @@ function coerceBool(value: unknown, fallback: boolean): boolean {
   return fallback;
 }
 
+/** Coerces persisted value to a valid Mode. */
 function coerceMode(value: unknown, fallback: Mode): Mode {
   return value === 'teen' || value === 'adult' ? value : fallback;
 }
@@ -42,14 +50,41 @@ export const useUserStore = create<UserStoreState>()(
     (set) => ({
       ...defaults,
       _hydrated: false,
-      setMode: (mode) => set({ mode }),
-      setUnlockedPro: (unlockedPro) => set({ unlockedPro }),
-      setReminderTime: (reminderTime) => set({ reminderTime }),
-      toggleNotifications: () => set((state) => ({ notificationsEnabled: !state.notificationsEnabled })),
-      toggleStreakProtection: () =>
-        set((state) => ({ streakProtectionEnabled: !state.streakProtectionEnabled })),
-      completeOnboarding: () => set({ onboardingComplete: true }),
-      setHydrated: () => set({ _hydrated: true }),
+
+      /** Marks store as rehydrated from AsyncStorage. */
+      setHydrated: (): void => {
+        set({ _hydrated: true });
+      },
+
+      /** Sets adult or teen mode. */
+      setMode: (mode: Mode): void => {
+        set({ mode });
+      },
+
+      /** Unlocks or locks Pro features. */
+      setUnlockedPro: (unlockedPro: boolean): void => {
+        set({ unlockedPro });
+      },
+
+      /** Sets daily reminder time (HH:mm). */
+      setReminderTime: (reminderTime: string): void => {
+        set({ reminderTime });
+      },
+
+      /** Toggles daily notification reminders. */
+      toggleNotifications: (): void => {
+        set((state) => ({ notificationsEnabled: !state.notificationsEnabled }));
+      },
+
+      /** Toggles streak protection notifications. */
+      toggleStreakProtection: (): void => {
+        set((state) => ({ streakProtectionEnabled: !state.streakProtectionEnabled }));
+      },
+
+      /** Marks onboarding as complete. */
+      completeOnboarding: (): void => {
+        set({ onboardingComplete: true });
+      },
     }),
     {
       name: 'pausd-user',
@@ -77,7 +112,10 @@ export const useUserStore = create<UserStoreState>()(
           lastCheckInDate: p.lastCheckInDate ?? current.lastCheckInDate,
           notificationsEnabled: coerceBool(p.notificationsEnabled, current.notificationsEnabled),
           reminderTime: typeof p.reminderTime === 'string' ? p.reminderTime : current.reminderTime,
-          streakProtectionEnabled: coerceBool(p.streakProtectionEnabled, current.streakProtectionEnabled),
+          streakProtectionEnabled: coerceBool(
+            p.streakProtectionEnabled,
+            current.streakProtectionEnabled,
+          ),
           onboardingComplete: coerceBool(p.onboardingComplete, current.onboardingComplete),
         };
       },

@@ -1,14 +1,17 @@
-import * as Haptics from 'expo-haptics';
-import { useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
 import { Animated, Pressable, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+
+import * as Haptics from 'expo-haptics';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Ellipse, Line, Path } from 'react-native-svg';
-import { colors, radius } from '../src/constants/theme';
-import { advancePreEventProtocol, decodePreEventPayload } from '../src/utils/preEventChain';
+
+import { colors, radius } from '@/src/constants/theme';
+import { advancePreEventProtocol, decodePreEventPayload } from '@/src/utils/preEventChain';
 
 const FADE_MS = 200;
 
+/** Eye icon for the “5 things you can see” step. */
 function IconSee(): React.JSX.Element {
   return (
     <Svg width={48} height={48} viewBox="0 0 48 48" fill="none">
@@ -18,6 +21,7 @@ function IconSee(): React.JSX.Element {
   );
 }
 
+/** Hand icon for the touch step. */
 function IconTouch(): React.JSX.Element {
   return (
     <Svg width={48} height={48} viewBox="0 0 48 48" fill="none">
@@ -35,6 +39,7 @@ function IconTouch(): React.JSX.Element {
   );
 }
 
+/** Ear icon for the hear step. */
 function IconHear(): React.JSX.Element {
   return (
     <Svg width={48} height={48} viewBox="0 0 48 48" fill="none">
@@ -51,6 +56,7 @@ function IconHear(): React.JSX.Element {
   );
 }
 
+/** Scent icon for the smell step. */
 function IconSmell(): React.JSX.Element {
   return (
     <Svg width={48} height={48} viewBox="0 0 48 48" fill="none">
@@ -67,6 +73,7 @@ function IconSmell(): React.JSX.Element {
   );
 }
 
+/** Taste icon for the final sense step. */
 function IconTaste(): React.JSX.Element {
   return (
     <Svg width={48} height={48} viewBox="0 0 48 48" fill="none">
@@ -90,6 +97,7 @@ const steps = [
   { num: 1, prompt: 'Notice 1 thing\nyou can taste', sub: 'A sip of water, the inside of your mouth, calm.', Icon: IconTaste },
 ];
 
+/** 5-4-3-2-1 sensory grounding; optional step in pre-event protocol. */
 export default function GroundingScreen(): React.JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -97,12 +105,12 @@ export default function GroundingScreen(): React.JSX.Element {
   const peRaw = typeof params.pe === 'string' ? params.pe : params.pe?.[0];
   const prePayload = React.useMemo(() => decodePreEventPayload(peRaw), [peRaw]);
 
-  const [index, setIndex] = React.useState(0);
+  const [index, setIndex] = React.useState<number>(0);
   const opacity = React.useRef(new Animated.Value(1)).current;
   const done = index >= steps.length;
 
   const crossfade = React.useCallback(
-    (next: () => void) => {
+    (next: () => void): void => {
       Animated.timing(opacity, { toValue: 0, duration: FADE_MS, useNativeDriver: true }).start(({ finished }) => {
         if (finished) {
           next();
@@ -113,15 +121,27 @@ export default function GroundingScreen(): React.JSX.Element {
     [opacity],
   );
 
-  const next = async () => {
+  const next = async (): Promise<void> => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     crossfade(() => setIndex((prev) => prev + 1));
   };
 
-  const onContinueProtocol = async () => {
+  const onContinueProtocol = async (): Promise<void> => {
     if (!prePayload) return;
     await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     advancePreEventProtocol(router, prePayload);
+  };
+
+  const onClose = (): void => {
+    router.back();
+  };
+
+  const onFeelBetter = (): void => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/(tabs)/');
+    }
   };
 
   const dotActiveIndex = done ? steps.length - 1 : index;
@@ -129,7 +149,7 @@ export default function GroundingScreen(): React.JSX.Element {
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <StatusBar barStyle="light-content" />
-      <Pressable style={[styles.close, { top: insets.top + 12 }]} onPress={() => router.back()}>
+      <Pressable style={[styles.close, { top: insets.top + 12 }]} onPress={onClose}>
         <Text style={styles.closeText}>Close</Text>
       </Pressable>
       <View style={[styles.dotsRow, { top: insets.top + 16 }]}>
@@ -151,13 +171,7 @@ export default function GroundingScreen(): React.JSX.Element {
               <Text style={styles.doneText}>You are safe in this moment.</Text>
               <TouchableOpacity
                 activeOpacity={0.8}
-                onPress={() => {
-                  if (router.canGoBack()) {
-                    router.back();
-                  } else {
-                    router.replace('/(tabs)/');
-                  }
-                }}
+                onPress={onFeelBetter}
                 style={{
                   marginTop: 32,
                   backgroundColor: '#7854C8',

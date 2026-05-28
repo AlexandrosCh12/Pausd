@@ -1,12 +1,15 @@
+import React, { useEffect } from 'react';
+
 import { useFonts, DMSans_400Regular, DMSans_600SemiBold } from '@expo-google-fonts/dm-sans';
 import { Stack, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import React, { useEffect } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+
 import { useUserStore, type UserStoreState } from '@/src/store/useUserStore';
 
 SplashScreen.preventAutoHideAsync();
 
+/** Root stack: fonts, persisted user hydration, and screen registration. */
 export default function RootLayout(): React.JSX.Element | null {
   const [fontsLoaded] = useFonts({
     DMSans_400Regular,
@@ -16,12 +19,14 @@ export default function RootLayout(): React.JSX.Element | null {
   const hydrated = useUserStore((s: UserStoreState) => s._hydrated);
   const segments = useSegments();
 
+  // Hide splash once fonts and AsyncStorage rehydration are ready.
   useEffect(() => {
     if (fontsLoaded && hydrated) {
       void SplashScreen.hideAsync();
     }
   }, [fontsLoaded, hydrated]);
 
+  // Dev-only route segment logging.
   useEffect(() => {
     if (__DEV__) {
       console.log('Current segments:', segments);

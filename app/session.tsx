@@ -1,14 +1,16 @@
-import * as Haptics from 'expo-haptics';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { advancePreEventProtocol, decodePreEventPayload } from '@/src/utils/preEventChain';
 import React from 'react';
 import { Alert, Animated, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import * as Haptics from 'expo-haptics';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
 import BreathingOrb from '@/src/components/BreathingOrb';
 import { techniques } from '@/src/constants/breathing';
 import { colors, radius, spacing } from '@/src/constants/theme';
 import { useStreakStore } from '@/src/store/useStreakStore';
+import { advancePreEventProtocol, decodePreEventPayload } from '@/src/utils/preEventChain';
 
 const FADE_MS = 300;
 const SESSION_BG = colors.sessionBg;
@@ -20,18 +22,21 @@ const phaseLabelColors: Record<string, string> = {
   Exhale: '#8B7FC8',
 };
 
+/** Short subtitle under the phase label. */
 function phaseSubLabel(label: string): string {
   if (label === 'Hold') return 'hold it';
   if (label === 'Exhale') return 'let it all out';
   return 'slowly and deeply';
 }
 
+/** Background color interpolated per breathing phase. */
 function bgColorForPhase(label: string): string {
   if (label === 'Hold') return '#09080F';
   if (label === 'Exhale') return '#08080F';
   return SESSION_BG;
 }
 
+/** Guided breathing session with orb, timer, and optional pre-event chain. */
 export default function SessionScreen(): React.JSX.Element {
   const router = useRouter();
   const params = useLocalSearchParams<{ techniqueId?: string; pe?: string | string[] }>();
@@ -42,19 +47,24 @@ export default function SessionScreen(): React.JSX.Element {
   const technique = techniques.find((item) => item.id === techniqueId) ?? techniques[0];
   const preEventPayload = React.useMemo(() => decodePreEventPayload(peRaw), [peRaw]);
   const preEventAdvancedRef = React.useRef(false);
-  const phases = technique.phases.length > 0 ? technique.phases : [{ label: 'Inhale', duration: 4 }, { label: 'Exhale', duration: 4 }];
+  const phases =
+    technique.phases.length > 0
+      ? technique.phases
+      : [{ label: 'Inhale', duration: 4 }, { label: 'Exhale', duration: 4 }];
 
   const intervalRef = React.useRef<ReturnType<typeof setInterval> | null>(null);
-  const [currentPhaseIndex, setCurrentPhaseIndex] = React.useState(0);
-  const [secondsLeft, setSecondsLeft] = React.useState(phases[0]?.duration ?? 1);
-  const [currentRound, setCurrentRound] = React.useState(1);
-  const [isPlaying, setIsPlaying] = React.useState(true);
-  const [done, setDone] = React.useState(false);
+  const [currentPhaseIndex, setCurrentPhaseIndex] = React.useState<number>(0);
+  const [secondsLeft, setSecondsLeft] = React.useState<number>(phases[0]?.duration ?? 1);
+  const [currentRound, setCurrentRound] = React.useState<number>(1);
+  const [isPlaying, setIsPlaying] = React.useState<boolean>(true);
+  const [done, setDone] = React.useState<boolean>(false);
 
+  // Reset pre-event advance guard when route params change.
   React.useEffect(() => {
     preEventAdvancedRef.current = false;
   }, [peRaw, techniqueId]);
 
+  // Navigate to completion or next pre-event step when session finishes.
   React.useEffect(() => {
     if (!done) return;
     if (preEventPayload && !preEventAdvancedRef.current) {
@@ -70,9 +80,9 @@ export default function SessionScreen(): React.JSX.Element {
   const bgAnim = React.useRef(new Animated.Value(0)).current;
   const barProgress = React.useRef(new Animated.Value(0)).current;
   const barAnimRef = React.useRef<Animated.CompositeAnimation | null>(null);
-  const [barRowWidth, setBarRowWidth] = React.useState(0);
+  const [barRowWidth, setBarRowWidth] = React.useState<number>(0);
   const phaseLabelOpacity = React.useRef(new Animated.Value(1)).current;
-  const [displayLabel, setDisplayLabel] = React.useState(phases[0]?.label ?? 'Inhale');
+  const [displayLabel, setDisplayLabel] = React.useState<string>(phases[0]?.label ?? 'Inhale');
   const prevPhaseIndex = React.useRef(0);
   const secondsLeftRef = React.useRef(secondsLeft);
   const barPhaseRef = React.useRef(-1);
@@ -83,17 +93,20 @@ export default function SessionScreen(): React.JSX.Element {
   const segmentWidth = barRowWidth > 0 ? barRowWidth / phases.length : 0;
 
   const fadeSwapLabel = React.useCallback(
-    (newLabel: string) => {
-      Animated.timing(phaseLabelOpacity, { toValue: 0, duration: FADE_MS / 2, useNativeDriver: true }).start(({ finished }) => {
-        if (finished) {
-          setDisplayLabel(newLabel);
-          Animated.timing(phaseLabelOpacity, { toValue: 1, duration: FADE_MS / 2, useNativeDriver: true }).start();
-        }
-      });
+    (newLabel: string): void => {
+      Animated.timing(phaseLabelOpacity, { toValue: 0, duration: FADE_MS / 2, useNativeDriver: true }).start(
+        ({ finished }) => {
+          if (finished) {
+            setDisplayLabel(newLabel);
+            Animated.timing(phaseLabelOpacity, { toValue: 1, duration: FADE_MS / 2, useNativeDriver: true }).start();
+          }
+        },
+      );
     },
     [phaseLabelOpacity],
   );
 
+  // Tick countdown and advance phases each second while playing.
   React.useEffect(() => {
     if (!isPlaying || done) return;
     intervalRef.current = setInterval(() => {
@@ -130,6 +143,7 @@ export default function SessionScreen(): React.JSX.Element {
     };
   }, [checkInToday, currentPhaseIndex, currentRound, done, isPlaying, phases, technique.name, technique.rounds]);
 
+  // Animate background color on phase change.
   React.useEffect(() => {
     Animated.timing(bgAnim, {
       toValue: currentPhaseIndex,
@@ -138,6 +152,7 @@ export default function SessionScreen(): React.JSX.Element {
     }).start();
   }, [bgAnim, currentPhaseIndex]);
 
+  // Fade phase label text when the phase index changes.
   React.useEffect(() => {
     if (done) return;
     const label = phases[currentPhaseIndex]?.label ?? 'Inhale';
@@ -155,6 +170,7 @@ export default function SessionScreen(): React.JSX.Element {
   const currentLabel = phases[currentPhaseIndex]?.label ?? 'Inhale';
   const phaseLabelColor = phaseLabelColors[currentLabel] ?? colors.sessionAccent;
 
+  // Animate segment progress bar for the active phase.
   React.useEffect(() => {
     if (done || segmentWidth <= 0) return;
     barAnimRef.current?.stop();
@@ -176,11 +192,20 @@ export default function SessionScreen(): React.JSX.Element {
     };
   }, [barProgress, currentPhaseIndex, done, isPlaying, phaseDurationSec, segmentWidth]);
 
-  const endSession = () =>
+  const endSession = (): void => {
     Alert.alert('End session?', 'Your progress for this session will stop.', [
       { text: 'Cancel' },
       { text: 'End', style: 'destructive', onPress: () => router.back() },
     ]);
+  };
+
+  const togglePlayPause = (): void => {
+    setIsPlaying((prev) => !prev);
+  };
+
+  const onProgressLayout = (w: number): void => {
+    if (w > 0) setBarRowWidth(w);
+  };
 
   const orbLabel = phases[currentPhaseIndex]?.label ?? 'Inhale';
 
@@ -205,8 +230,7 @@ export default function SessionScreen(): React.JSX.Element {
           <View
             style={styles.progress}
             onLayout={(e) => {
-              const w = e.nativeEvent.layout.width;
-              if (w > 0) setBarRowWidth(w);
+              onProgressLayout(e.nativeEvent.layout.width);
             }}
           >
             {phases.map((phase, idx) => {
@@ -220,15 +244,13 @@ export default function SessionScreen(): React.JSX.Element {
                   : 0;
               return (
                 <View key={`${phase.label}-${idx}`} style={styles.phaseTrack}>
-                  {isActive ? (
-                    <Animated.View style={[styles.phaseFill, { width: fillWidth }]} />
-                  ) : null}
+                  {isActive ? <Animated.View style={[styles.phaseFill, { width: fillWidth }]} /> : null}
                 </View>
               );
             })}
           </View>
           <View style={styles.actions}>
-            <TouchableOpacity activeOpacity={0.7} style={styles.button} onPress={() => setIsPlaying((prev) => !prev)}>
+            <TouchableOpacity activeOpacity={0.7} style={styles.button} onPress={togglePlayPause}>
               <Text style={styles.buttonText}>{isPlaying ? 'Pause' : 'Play'}</Text>
             </TouchableOpacity>
             <TouchableOpacity activeOpacity={0.7} style={[styles.button, styles.end]} onPress={endSession}>

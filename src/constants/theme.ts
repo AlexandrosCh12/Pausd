@@ -1,3 +1,9 @@
+/**
+ * Design tokens: colors, spacing, radius, typography, and shared style presets.
+ */
+
+// ─── Colors ────────────────────────────────────────────────────────────────
+
 export const colors = {
   crisisBg: '#0A0A0A',
   crisisText: '#FFFFFF',
@@ -98,6 +104,8 @@ export const colors = {
   pinkBorder25: 'rgba(249,168,212,0.25)',
 };
 
+// ─── Spacing ───────────────────────────────────────────────────────────────
+
 export const spacing = {
   xs: 4,
   sm: 8,
@@ -106,6 +114,8 @@ export const spacing = {
   xl: 24,
 };
 
+// ─── Radius ──────────────────────────────────────────────────────────────
+
 export const radius = {
   sm: 8,
   md: 12,
@@ -113,6 +123,8 @@ export const radius = {
   xl: 16,
   full: 9999,
 };
+
+// ─── Typography ──────────────────────────────────────────────────────────
 
 export const typography = {
   heroThin: { fontSize: 13, fontWeight: '300' as const, letterSpacing: 0.3 },
@@ -129,6 +141,8 @@ export const typography = {
   small: { fontSize: 9 },
   tiny: { fontSize: 8 },
 };
+
+// ─── Shared presets ────────────────────────────────────────────────────────
 
 export const cardStyle = {
   backgroundColor: colors.cardBg,

@@ -1,9 +1,11 @@
-import * as Haptics from 'expo-haptics';
-import { useRouter } from 'expo-router';
 import React from 'react';
 import { ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+
+import * as Haptics from 'expo-haptics';
+import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+
 import TechniqueCard from '@/src/components/TechniqueCard';
 import { techniques } from '@/src/constants/breathing';
 import { colors } from '@/src/constants/theme';
@@ -11,6 +13,7 @@ import { useUserStore, type UserStoreState } from '@/src/store/useUserStore';
 
 const ACCENT = colors.companionAccent;
 
+/** Star icon for the inline Pro upsell banner. */
 function StarIcon(): React.JSX.Element {
   return (
     <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
@@ -24,7 +27,12 @@ function StarIcon(): React.JSX.Element {
   );
 }
 
-function ProBannerInline({ onPress }: { onPress: () => void }): React.JSX.Element {
+interface ProBannerInlineProps {
+  onPress: () => void;
+}
+
+/** Compact Pro unlock CTA shown below the technique list. */
+function ProBannerInline({ onPress }: ProBannerInlineProps): React.JSX.Element {
   return (
     <TouchableOpacity
       activeOpacity={0.85}
@@ -62,19 +70,24 @@ function ProBannerInline({ onPress }: { onPress: () => void }): React.JSX.Elemen
   );
 }
 
+/** Technique library tab; filters Pro techniques when not purchased. */
 export default function BreatheScreen(): React.JSX.Element {
   const router = useRouter();
   const unlockedPro = useUserStore((state: UserStoreState) => state.unlockedPro);
   const visibleTechniques = unlockedPro ? techniques : techniques.filter((t) => !t.pro);
 
-  const openSession = async (techniqueId: string) => {
+  const openSession = async (techniqueId: string): Promise<void> => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     router.push({ pathname: '/session', params: { techniqueId } });
   };
 
-  const openPaywall = async () => {
+  const openPaywall = async (): Promise<void> => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     router.push('/paywall');
+  };
+
+  const handleTechniquePress = (techniqueId: string): void => {
+    void openSession(techniqueId);
   };
 
   return (
@@ -99,7 +112,7 @@ export default function BreatheScreen(): React.JSX.Element {
               key={technique.id}
               item={technique}
               locked={false}
-              onPress={() => openSession(technique.id)}
+              onPress={() => handleTechniquePress(technique.id)}
             />
           ))}
         </View>

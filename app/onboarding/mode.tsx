@@ -1,18 +1,25 @@
-import * as Haptics from 'expo-haptics';
-import { useRouter } from 'expo-router';
 import React from 'react';
 import { StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, radius, spacing } from '../../src/constants/theme';
-import { useUserStore } from '../../src/store/useUserStore';
-import type { Mode } from '../../src/types';
 
+import * as Haptics from 'expo-haptics';
+import { useRouter } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { colors, radius, spacing } from '@/src/constants/theme';
+import { useUserStore } from '@/src/store/useUserStore';
+import type { Mode } from '@/src/types';
+
+/** Onboarding step 1: select adult or teen mode. */
 export default function ModeScreen(): React.JSX.Element {
   const router = useRouter();
   const setMode = useUserStore((state) => state.setMode);
   const [mode, setLocalMode] = React.useState<Mode>('adult');
 
-  const onContinue = async () => {
+  const onSelectMode = (opt: Mode): void => {
+    setLocalMode(opt);
+  };
+
+  const onContinue = async (): Promise<void> => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setMode(mode);
     router.push('/onboarding/ready');
@@ -33,7 +40,7 @@ export default function ModeScreen(): React.JSX.Element {
             key={opt}
             activeOpacity={0.7}
             style={[styles.card, mode === opt && styles.active]}
-            onPress={() => setLocalMode(opt)}
+            onPress={() => onSelectMode(opt)}
           >
             <Text style={styles.cardTitle}>{opt === 'adult' ? 'Adult' : 'Teen'}</Text>
           </TouchableOpacity>

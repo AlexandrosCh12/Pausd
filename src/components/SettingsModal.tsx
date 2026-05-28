@@ -1,7 +1,3 @@
-import { Feather } from '@expo/vector-icons';
-import Constants from 'expo-constants';
-import * as Haptics from 'expo-haptics';
-import { useRouter } from 'expo-router';
 import React from 'react';
 import {
   Alert,
@@ -13,18 +9,33 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+
+import { Feather } from '@expo/vector-icons';
+import Constants from 'expo-constants';
+import * as Haptics from 'expo-haptics';
+import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
+
 import Toggle from '@/src/components/Toggle';
 import { colors } from '@/src/constants/theme';
 import { useMoodStore } from '@/src/store/useMoodStore';
 import { useUserStore, type UserStoreState } from '@/src/store/useUserStore';
 
-interface Props {
+interface SettingsModalProps {
   visible: boolean;
   onClose: () => void;
 }
 
+interface SettingsRowProps {
+  icon: React.ReactNode;
+  label: string;
+  sub?: string;
+  right?: React.ReactNode;
+  onPress?: () => void;
+}
+
+/** Formats HH:mm reminder time for display (12-hour clock). */
 function formatReminderTime(time: string): string {
   const [hStr, mStr] = time.split(':');
   const h = Number(hStr);
@@ -34,19 +45,8 @@ function formatReminderTime(time: string): string {
   return `${hour12}:${String(m).padStart(2, '0')} ${period}`;
 }
 
-function SettingsRow({
-  icon,
-  label,
-  sub,
-  right,
-  onPress,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  sub?: string;
-  right?: React.ReactNode;
-  onPress?: () => void;
-}): React.JSX.Element {
+/** Single row in the settings sheet. */
+function SettingsRow({ icon, label, sub, right, onPress }: SettingsRowProps): React.JSX.Element {
   const content = (
     <View style={styles.row}>
       <View style={styles.rowIcon}>{icon}</View>
@@ -57,6 +57,7 @@ function SettingsRow({
       {right ?? (onPress ? <Feather name="chevron-right" size={16} color="rgba(0,0,0,0.2)" /> : null)}
     </View>
   );
+
   if (onPress) {
     return (
       <TouchableOpacity activeOpacity={0.7} onPress={onPress}>
@@ -64,10 +65,12 @@ function SettingsRow({
       </TouchableOpacity>
     );
   }
+
   return content;
 }
 
-export default function SettingsModal({ visible, onClose }: Props): React.JSX.Element {
+/** Bottom sheet for notifications, export, about, and Pro unlock. */
+export default function SettingsModal({ visible, onClose }: SettingsModalProps): React.JSX.Element {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const moodEntries = useMoodStore((s) => s.entries);
@@ -82,23 +85,57 @@ export default function SettingsModal({ visible, onClose }: Props): React.JSX.El
 
   const version = Constants.expoConfig?.version ?? '1.0.0';
 
-  const close = async () => {
+  const close = async (): Promise<void> => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     onClose();
   };
 
-  const onNotificationsToggle = async () => {
+  const onNotificationsToggle = async (): Promise<void> => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     toggleNotifications();
   };
 
-  const onStreakProtectionToggle = async () => {
+  const onStreakProtectionToggle = async (): Promise<void> => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     toggleStreakProtection();
   };
 
+  const onPrivacyPress = async (): Promise<void> => {
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    await Linking.openURL('https://pausd.app/privacy');
+  };
+
+  const onExportPress = async (): Promise<void> => {
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    await Share.share({
+      message: moodEntries.map((e) => `${e.date}: ${e.score}/5 ${e.note ?? ''}`).join('\n'),
+    });
+  };
+
+  const onAboutPress = async (): Promise<void> => {
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Alert.alert('Pausd', 'Version 1.0.0\nMade with care.');
+  };
+
+  const onUnlockPress = async (): Promise<void> => {
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    onClose();
+    router.push('/paywall');
+  };
+
+  const onProManagePress = async (): Promise<void> => {
+    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Alert.alert('Coming Soon', 'Subscription management coming soon.');
+  };
+
   return (
-    <Modal transparent animationType="slide" presentationStyle="overFullScreen" visible={visible} onRequestClose={close}>
+    <Modal
+      transparent
+      animationType="slide"
+      presentationStyle="overFullScreen"
+      visible={visible}
+      onRequestClose={close}
+    >
       <View style={styles.root}>
         <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={close} />
         <View style={[styles.card, { paddingBottom: 20 + insets.bottom }]}>
@@ -129,56 +166,30 @@ export default function SettingsModal({ visible, onClose }: Props): React.JSX.El
           <SettingsRow
             icon={<Feather name="shield" size={18} color={colors.companionAccent} />}
             label="Privacy Policy"
-            onPress={async () => {
-              await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              await Linking.openURL('https://pausd.app/privacy');
-            }}
+            onPress={onPrivacyPress}
           />
           <SettingsRow
             icon={<Feather name="download" size={18} color={colors.companionAccent} />}
             label="Export mood data"
-            onPress={async () => {
-              await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              await Share.share({
-                message: moodEntries.map((e) => `${e.date}: ${e.score}/5 ${e.note ?? ''}`).join('\n'),
-              });
-            }}
+            onPress={onExportPress}
           />
           <SettingsRow
             icon={<Feather name="info" size={18} color={colors.companionAccent} />}
             label="About Pausd"
             sub={`v${version}`}
-            onPress={async () => {
-              await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              Alert.alert('Pausd', 'Version 1.0.0\nMade with care.');
-            }}
+            onPress={onAboutPress}
           />
 
           <View style={styles.subscriptionBlock}>
             {!unlockedPro ? (
               <>
-                <TouchableOpacity
-                  activeOpacity={0.85}
-                  style={styles.unlockBtn}
-                  onPress={async () => {
-                    await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                    onClose();
-                    router.push('/paywall');
-                  }}
-                >
+                <TouchableOpacity activeOpacity={0.85} style={styles.unlockBtn} onPress={onUnlockPress}>
                   <Text style={styles.unlockBtnText}>Unlock full access · $9.99</Text>
                 </TouchableOpacity>
                 <Text style={styles.unlockSub}>Once · No subscription · Yours forever</Text>
               </>
             ) : (
-              <TouchableOpacity
-                activeOpacity={0.7}
-                style={styles.proRow}
-                onPress={async () => {
-                  await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  Alert.alert('Coming Soon', 'Subscription management coming soon.');
-                }}
-              >
+              <TouchableOpacity activeOpacity={0.7} style={styles.proRow} onPress={onProManagePress}>
                 <View style={styles.proBadge}>
                   <Text style={styles.proBadgeText}>PRO</Text>
                 </View>
@@ -238,10 +249,10 @@ const styles = StyleSheet.create({
     padding: 13,
     alignItems: 'center',
   },
-  unlockBtnText: { fontSize: 12, fontWeight: '700', color: '#FFFFFF' },
+  unlockBtnText: { fontSize: 12, fontWeight: '700', color: colors.crisisText },
   unlockSub: {
     fontSize: 8,
-    color: 'rgba(120,84,200,0.6)',
+    color: colors.accent60,
     textAlign: 'center',
     marginTop: 6,
   },

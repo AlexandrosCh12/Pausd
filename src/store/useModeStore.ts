@@ -1,3 +1,7 @@
+/**
+ * UI mode store: crisis vs companion home (in-memory, not persisted).
+ */
+
 import { create } from 'zustand';
 
 interface ModeStore {
@@ -7,5 +11,9 @@ interface ModeStore {
 
 export const useModeStore = create<ModeStore>((set) => ({
   isCrisisMode: true,
-  setCrisisMode: (val) => set({ isCrisisMode: val }),
+
+  /** Switches between crisis and companion home views. */
+  setCrisisMode: (val: boolean): void => {
+    set({ isCrisisMode: val });
+  },
 }));

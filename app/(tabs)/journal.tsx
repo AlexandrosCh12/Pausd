@@ -1,4 +1,3 @@
-import * as Haptics from 'expo-haptics';
 import React, { useMemo } from 'react';
 import {
   KeyboardAvoidingView,
@@ -11,7 +10,10 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+
+import * as Haptics from 'expo-haptics';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
 import JournalEntryCard from '@/src/components/JournalEntryCard';
 import MoodChart from '@/src/components/MoodChart';
 import MoodFaces from '@/src/components/MoodFaces';
@@ -21,7 +23,18 @@ import { addDays } from '@/src/utils/date';
 
 const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
-function getChartInsights(entries: { date: string; score: number }[]): { headline: string; sub: string } {
+interface ChartInsights {
+  headline: string;
+  sub: string;
+}
+
+interface MoodScoreEntry {
+  date: string;
+  score: number;
+}
+
+/** Derives weekly mood headline and best-day subtitle from entries. */
+function getChartInsights(entries: MoodScoreEntry[]): ChartInsights {
   const today = new Date();
   const last7Dates = Array.from({ length: 7 }).map((_, idx) => {
     const d = addDays(today, -(6 - idx));
@@ -29,7 +42,7 @@ function getChartInsights(entries: { date: string; score: number }[]): { headlin
   });
   const last7 = last7Dates
     .map((date) => entries.find((e) => e.date === date))
-    .filter((e): e is { date: string; score: number } => e !== undefined);
+    .filter((e): e is MoodScoreEntry => e !== undefined);
 
   if (last7.length === 0) {
     return { headline: 'Your mood has been steady', sub: '' };
@@ -48,17 +61,22 @@ function getChartInsights(entries: { date: string; score: number }[]): { headlin
   return { headline, sub };
 }
 
+/** Journal tab: mood chart, insights, and daily check-in composer. */
 export default function JournalScreen(): React.JSX.Element {
   const { entries, addEntry, getTodayEntry } = useMoodStore();
   const today = getTodayEntry();
-  const [showComposer, setShowComposer] = React.useState(false);
+  const [showComposer, setShowComposer] = React.useState<boolean>(false);
   const [score, setScore] = React.useState<number>(today?.score ?? 3);
-  const [note, setNote] = React.useState('');
+  const [note, setNote] = React.useState<string>('');
 
   const insights = useMemo(() => getChartInsights(entries), [entries]);
   const recentEntries = entries.slice(-7).reverse();
 
-  const submit = async () => {
+  const openComposer = (): void => {
+    setShowComposer(true);
+  };
+
+  const submit = async (): Promise<void> => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     addEntry(score, note);
     setShowComposer(false);
@@ -99,7 +117,7 @@ export default function JournalScreen(): React.JSX.Element {
         ) : null}
       </ScrollView>
       {!today ? (
-        <TouchableOpacity activeOpacity={0.7} style={styles.fab} onPress={() => setShowComposer(true)}>
+        <TouchableOpacity activeOpacity={0.7} style={styles.fab} onPress={openComposer}>
           <Text style={styles.fabText}>+</Text>
         </TouchableOpacity>
       ) : null}

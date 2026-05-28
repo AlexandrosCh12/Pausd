@@ -1,5 +1,11 @@
+/**
+ * Shared TypeScript types for Pausd domain models and user preferences.
+ */
+
+/** Audience mode selected during onboarding. */
 export type Mode = 'adult' | 'teen';
 
+/** Persisted user preferences and onboarding state. */
 export interface UserPrefs {
   mode: Mode;
   reasons: string[];
@@ -12,6 +18,7 @@ export interface UserPrefs {
   onboardingComplete: boolean;
 }
 
+/** Single mood check-in for a calendar day. */
 export interface MoodEntry {
   id: string;
   date: string;
@@ -20,6 +27,7 @@ export interface MoodEntry {
   createdAt: string;
 }
 
+/** Journal note with optional mood link and auto-delete. */
 export interface JournalEntry {
   id: string;
   date: string;
@@ -29,6 +37,7 @@ export interface JournalEntry {
   createdAt: string;
 }
 
+/** Completed breathing session record. */
 export interface BreathingSession {
   id: string;
   technique: string;
@@ -36,6 +45,7 @@ export interface BreathingSession {
   completedAt: string;
 }
 
+/** Daily activity streak and earned milestone badges. */
 export interface StreakData {
   currentStreak: number;
   longestStreak: number;

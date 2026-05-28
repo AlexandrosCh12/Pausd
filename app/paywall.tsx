@@ -1,8 +1,10 @@
-import * as Haptics from 'expo-haptics';
-import { useRouter } from 'expo-router';
 import React from 'react';
 import { Alert, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+
+import * as Haptics from 'expo-haptics';
+import { useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
 import { colors, spacing } from '@/src/constants/theme';
 
 const FEATURES = [
@@ -12,12 +14,17 @@ const FEATURES = [
   'Future premium tools',
 ];
 
+/** One-time Pro purchase modal (IAP placeholder). */
 export default function PaywallScreen(): React.JSX.Element {
   const router = useRouter();
 
-  const onPurchase = async () => {
+  const onPurchase = async (): Promise<void> => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     Alert.alert('Coming Soon', 'In-app purchases will be available in the full release.');
+  };
+
+  const onDismiss = (): void => {
+    router.back();
   };
 
   return (
@@ -41,7 +48,7 @@ export default function PaywallScreen(): React.JSX.Element {
         <Text style={styles.buttonText}>Get it</Text>
       </TouchableOpacity>
       <Text style={styles.footnote}>One-time purchase · No subscription · Yours forever</Text>
-      <TouchableOpacity activeOpacity={0.7} onPress={() => router.back()}>
+      <TouchableOpacity activeOpacity={0.7} onPress={onDismiss}>
         <Text style={styles.later}>Maybe later</Text>
       </TouchableOpacity>
     </SafeAreaView>

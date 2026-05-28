@@ -1,18 +1,21 @@
-import * as Haptics from 'expo-haptics';
-import { useRouter } from 'expo-router';
 import React from 'react';
 import { StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, spacing } from '../../src/constants/theme';
-import { useModeStore } from '../../src/store/useModeStore';
-import { useUserStore } from '../../src/store/useUserStore';
 
+import * as Haptics from 'expo-haptics';
+import { useRouter } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import { colors, spacing } from '@/src/constants/theme';
+import { useModeStore } from '@/src/store/useModeStore';
+import { useUserStore } from '@/src/store/useUserStore';
+
+/** Onboarding step 2: confirmation and entry into crisis home. */
 export default function ReadyScreen(): React.JSX.Element {
   const router = useRouter();
   const completeOnboarding = useUserStore((state) => state.completeOnboarding);
   const setCrisisMode = useModeStore((state) => state.setCrisisMode);
 
-  const goHome = async () => {
+  const goHome = async (): Promise<void> => {
     await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     completeOnboarding();
     setCrisisMode(true);
