@@ -4,6 +4,11 @@
 //
 // These test the LOGIC only — no app, no phone, no clicking.
 // Each test checks one small thing and tells you pass ✅ or fail ❌.
+//
+// NOTE: the functions under test (getMirrorStatement, computeStreak, formatDuration,
+// getLatestMoodForDay) are standalone reimplementations defined locally in this file,
+// not imports from src/. They mirror similar logic in src/utils and the stores
+// (e.g. streak.ts's checkInToday) but can drift out of sync with the real implementation.
 
 // ─────────────────────────────────────────────
 // 1. TIME-AWARE MIRROR STATEMENT

@@ -26,6 +26,7 @@ export const EVENT_TYPE_LABELS: Record<string, string> = {
   other: 'Other',
 };
 
+/** Maps a 1-5 mood score to its display label; null or unrecognized scores fall back to "Okay". */
 export function moodLabelFromScore(score: number | null): string {
   if (score === null) return 'Okay';
   const labels: Record<number, string> = {

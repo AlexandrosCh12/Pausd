@@ -1,3 +1,5 @@
+/** ModeScreen — onboarding step 1 of 2: lets the user pick adult or teen mode before continuing to ready. */
+
 import React from 'react';
 import { StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 

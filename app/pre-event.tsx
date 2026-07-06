@@ -1,3 +1,8 @@
+/**
+ * PreEventScreen — companion-mode wizard for building a personalized "pre-event
+ * protocol" (event type -> time available -> mood -> generated step chain), then
+ * launches the chain via preEventChain.ts and shows a completion screen on return.
+ */
 import React from 'react';
 import { ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
@@ -172,15 +177,15 @@ function CompletionCheck(): React.JSX.Element {
   );
 }
 
-/** Multi-step pre-event wizard: event, time, mood, then chained protocol. */
+/** Multi-step pre-event wizard: 1) event type, 2) time available, 3) mood, 4) protocol preview, 5) completion. */
 export default function PreEventScreen(): React.JSX.Element {
   const router = useRouter();
   const params = useLocalSearchParams<{ completion?: string; eventType?: string }>();
 
-  const [step, setStep] = React.useState<number>(1);
+  const [step, setStep] = React.useState<number>(1); // wizard step 1-5 (5 = completion, reached only via deep-link)
   const [eventType, setEventType] = React.useState<EventId | null>(null);
-  const [timeAvailable, setTimeAvailable] = React.useState<number | null>(null);
-  const [currentMood, setCurrentMood] = React.useState<number | null>(null);
+  const [timeAvailable, setTimeAvailable] = React.useState<number | null>(null); // minutes selected in step 2
+  const [currentMood, setCurrentMood] = React.useState<number | null>(null); // 1-5 mood score selected in step 3
 
   // Deep-link into completion step when returning from protocol.
   React.useEffect(() => {
@@ -192,6 +197,7 @@ export default function PreEventScreen(): React.JSX.Element {
     }
   }, [params.completion, params.eventType]);
 
+  // Generated chain of protocol steps (breathing/grounding/affirmation/intention), adjusted for mood.
   const protocolSteps = React.useMemo((): ProtocolStepEnc[] => {
     if (timeAvailable === null || currentMood === null) return [];
     return buildProtocolSteps(timeAvailable, currentMood);
@@ -221,6 +227,8 @@ export default function PreEventScreen(): React.JSX.Element {
   const startProtocol = async () => {
     if (!eventType || timeAvailable === null || currentMood === null || protocolSteps.length === 0) return;
     await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    // Kick off the chain at index 0; each subsequent screen calls advancePreEventProtocol
+    // (see src/utils/preEventChain.ts) to move to the next step or back here on completion.
     const payload: PreEventPayload = {
       steps: protocolSteps,
       i: 0,
@@ -245,6 +253,7 @@ export default function PreEventScreen(): React.JSX.Element {
 
   const routeEt =
     typeof params.eventType === 'string' ? params.eventType : params.eventType?.[0];
+  // Falls back to the eventType route param when the wizard state was reset (e.g. fresh mount after deep-link).
   const resolvedEventId = (eventType ?? routeEt ?? 'other') as EventId;
   const etKey = resolvedEventId;
   const affirm = PRE_EVENT_AFFIRMATIONS[etKey] ?? PRE_EVENT_AFFIRMATIONS.other;

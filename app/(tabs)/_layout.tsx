@@ -1,3 +1,5 @@
+/** TabLayout — bottom tab navigator wrapping Home, Breathe, and Journal; hides itself entirely in crisis mode. */
+
 import React from 'react';
 
 import { Tabs } from 'expo-router';
@@ -10,24 +12,32 @@ import { useModeStore } from '@/src/store/useModeStore';
 export default function TabLayout(): React.JSX.Element {
   const isCrisisMode = useModeStore((s) => s.isCrisisMode);
 
-  const renderHomeIcon = ({ color }: { color: string }): React.JSX.Element => (
-    <TabHomeIcon color={color} />
+  const renderHomeIcon = ({ color, focused }: { color: string; focused: boolean }): React.JSX.Element => (
+    <TabHomeIcon color={color} focused={focused} />
   );
 
-  const renderBreatheIcon = ({ color }: { color: string }): React.JSX.Element => (
-    <TabBreatheIcon color={color} />
-  );
+  const renderBreatheIcon = ({
+    color,
+    focused,
+  }: {
+    color: string;
+    focused: boolean;
+  }): React.JSX.Element => <TabBreatheIcon color={color} focused={focused} />;
 
-  const renderJournalIcon = ({ color }: { color: string }): React.JSX.Element => (
-    <TabJournalIcon color={color} />
-  );
+  const renderJournalIcon = ({
+    color,
+    focused,
+  }: {
+    color: string;
+    focused: boolean;
+  }): React.JSX.Element => <TabJournalIcon color={color} focused={focused} />;
 
   return (
     <Tabs
       screenOptions={{
         headerShown: false,
         tabBarStyle: isCrisisMode
-          ? { display: 'none' }
+          ? { display: 'none' } // Crisis home renders full-screen with no tab chrome.
           : {
               backgroundColor: colors.companionBg,
               borderTopColor: colors.companionTabBorder,
@@ -38,7 +48,7 @@ export default function TabLayout(): React.JSX.Element {
             },
         tabBarShowLabel: false,
         tabBarActiveTintColor: colors.companionAccent,
-        tabBarInactiveTintColor: 'rgba(0,0,0,0.22)',
+        tabBarInactiveTintColor: '#9A9A9A',
       }}
     >
       <Tabs.Screen

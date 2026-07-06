@@ -1,3 +1,7 @@
+/**
+ * PaywallScreen — modal shown when a user attempts to access a Pro-gated feature
+ * (e.g. Pre-Event Mode); presents the one-time purchase offer.
+ */
 import React from 'react';
 import { Alert, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 

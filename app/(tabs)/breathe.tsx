@@ -1,3 +1,5 @@
+/** BreatheScreen — companion-mode tab listing all breathing techniques; Pro-only techniques are hidden until unlocked. */
+
 import React from 'react';
 import { ScrollView, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
@@ -74,7 +76,7 @@ function ProBannerInline({ onPress }: ProBannerInlineProps): React.JSX.Element {
 export default function BreatheScreen(): React.JSX.Element {
   const router = useRouter();
   const unlockedPro = useUserStore((state: UserStoreState) => state.unlockedPro);
-  const visibleTechniques = unlockedPro ? techniques : techniques.filter((t) => !t.pro);
+  const visibleTechniques = unlockedPro ? techniques : techniques.filter((t) => !t.pro); // Filter out Pro techniques until purchased.
 
   const openSession = async (techniqueId: string): Promise<void> => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);

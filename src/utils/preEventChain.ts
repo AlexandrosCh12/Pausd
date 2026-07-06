@@ -1,3 +1,10 @@
+/**
+ * Pre-Event protocol chain: builds and steps through a short sequence of
+ * coping techniques (breathing / grounding / affirmation / intention) shown
+ * before a stressful event, encoding progress into a URL-safe param string
+ * so each screen can be reached directly via Expo Router.
+ */
+
 /** Caller passes `useRouter()` — structural typing only */
 export interface ProtocolNavigation {
   push(href: { pathname: string; params?: Record<string, string | undefined> }): void;
@@ -24,10 +31,12 @@ export interface PreEventPayload {
   eventType: string;
 }
 
+/** Serializes the protocol payload (steps, current index, event type) for use as a URL param. */
 export function encodePreEventPayload(p: PreEventPayload): string {
   return encodeURIComponent(JSON.stringify(p));
 }
 
+/** Parses a payload previously produced by `encodePreEventPayload`; returns null on missing/invalid input. */
 export function decodePreEventPayload(raw: string | string[] | undefined): PreEventPayload | null {
   const s = Array.isArray(raw) ? raw[0] : raw;
   if (!s || typeof s !== 'string') return null;
@@ -38,11 +47,13 @@ export function decodePreEventPayload(raw: string | string[] | undefined): PreEv
   }
 }
 
+/** Navigates to the screen for the current step (`payload.i`) in the protocol, re-encoding the payload for that route. */
 export function navigateToCurrentProtocolStep(router: ProtocolNavigation, payload: PreEventPayload): void {
   const step = payload.steps[payload.i];
   if (!step) return;
   const pe = encodePreEventPayload(payload);
 
+  // Each step kind maps to its own screen; 'b' (breathing) additionally needs a technique id.
   switch (step.kind) {
     case 'b':
       if (!step.tid) return;
@@ -75,6 +86,7 @@ export function advancePreEventProtocol(router: ProtocolNavigation, payload: Pre
   navigateToCurrentProtocolStep(router, { ...payload, i: nextI });
 }
 
+/** Builds the default (mood-agnostic) step sequence for a given time budget in minutes (2, 5, or 10). */
 export function baseProtocolSteps(timeAvailable: number): ProtocolStepEnc[] {
   switch (timeAvailable) {
     case 2:
@@ -97,6 +109,11 @@ export function baseProtocolSteps(timeAvailable: number): ProtocolStepEnc[] {
   }
 }
 
+/**
+ * Swaps the first step's breathing technique based on the user's mood score (1-5, defaults to 3/neutral):
+ * low mood (1-2) gets the fast-acting Physiological Sigh, high mood (4-5) gets calmer Box Breathing,
+ * neutral mood (3) or null leaves the original first step untouched.
+ */
 export function applyMoodToFirstStep(steps: ProtocolStepEnc[], mood: number | null): ProtocolStepEnc[] {
   const m = mood ?? 3;
   const out = [...steps];
@@ -109,6 +126,7 @@ export function applyMoodToFirstStep(steps: ProtocolStepEnc[], mood: number | nu
   return out;
 }
 
+/** Convenience wrapper: builds the time-based base steps, then adapts the first step to the user's mood. */
 export function buildProtocolSteps(timeAvailable: number, mood: number | null): ProtocolStepEnc[] {
   return applyMoodToFirstStep(baseProtocolSteps(timeAvailable), mood);
 }

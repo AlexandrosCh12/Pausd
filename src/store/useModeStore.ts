@@ -10,7 +10,7 @@ interface ModeStore {
 }
 
 export const useModeStore = create<ModeStore>((set) => ({
-  isCrisisMode: true,
+  isCrisisMode: false,
 
   /** Switches between crisis and companion home views. */
   setCrisisMode: (val: boolean): void => {

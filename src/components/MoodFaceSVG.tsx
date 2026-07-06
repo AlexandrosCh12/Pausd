@@ -1,3 +1,7 @@
+/**
+ * Simple SVG face icon used to render a single mood score (1-5) selector,
+ * e.g. within mood check-in pickers on crisis/companion/completion screens.
+ */
 import React from 'react';
 
 import Svg, { Circle, Line, Path } from 'react-native-svg';
@@ -7,9 +11,9 @@ import { colors } from '@/src/constants/theme';
 export type MoodFaceVariant = 'crisis' | 'companion' | 'completion';
 
 interface MoodFaceSVGProps {
-  score: number;
-  active: boolean;
-  variant?: MoodFaceVariant;
+  score: number; // mood rating 1 (worst) through 5 (best); selects which mouth path to draw
+  active: boolean; // whether this face is the currently selected mood
+  variant?: MoodFaceVariant; // controls color palette based on which screen/mode renders it
 }
 
 const VARIANT_STROKES: Record<
@@ -35,7 +39,7 @@ export default function MoodFaceSVG({
   const stroke = active ? palette.active : palette.inactive;
   const strokeWidth = active ? 1.7 : 1.3;
   const opacity = active ? 1 : palette.inactiveOpacity;
-  const eyeY = score === 5 ? 11.5 : 12;
+  const eyeY = score === 5 ? 11.5 : 12; // score 5 raises the eyes slightly to suit the wider happy mouth curve
 
   return (
     <Svg width={28} height={28} viewBox="0 0 28 28" fill="none" opacity={opacity}>

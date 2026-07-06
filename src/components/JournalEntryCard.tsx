@@ -1,3 +1,7 @@
+/**
+ * Card rendering a single past mood/journal entry (date, time, score, note)
+ * in the journal history list.
+ */
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { formatDate } from '../utils/date';
@@ -8,6 +12,7 @@ interface Props {
   entry: MoodEntry;
 }
 
+/** `entry`: the mood check-in to display; `note` is rendered only if present. */
 export default function JournalEntryCard({ entry }: Props): React.JSX.Element {
   return (
     <View style={styles.card}>

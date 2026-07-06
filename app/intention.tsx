@@ -1,3 +1,7 @@
+/**
+ * IntentionScreen — final "Focus" step in the pre-event protocol chain; asks the user
+ * to hold a single clear intention for a target duration before continuing.
+ */
 import * as Haptics from 'expo-haptics';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import React from 'react';
@@ -6,16 +10,17 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, radius, spacing, typography } from '@/src/constants/theme';
 import { advancePreEventProtocol, decodePreEventPayload } from '@/src/utils/preEventChain';
 
+/** Timed intention-setting step; only reachable via the pre-event protocol chain. */
 export default function IntentionScreen(): React.JSX.Element {
   const router = useRouter();
   const params = useLocalSearchParams<{ pe?: string }>();
   const peRaw = typeof params.pe === 'string' ? params.pe : params.pe?.[0];
   const payload = React.useMemo(() => decodePreEventPayload(peRaw), [peRaw]);
   const currentStep = payload ? payload.steps[payload.i] : undefined;
-  const targetSec = currentStep?.sec ?? 120;
+  const targetSec = currentStep?.sec ?? 120; // default dwell time when no protocol-specified duration
 
-  const [elapsed, setElapsed] = React.useState(0);
-  const [ready, setReady] = React.useState(false);
+  const [elapsed, setElapsed] = React.useState(0); // seconds spent on this screen
+  const [ready, setReady] = React.useState(false); // becomes true once elapsed >= targetSec, unlocking continue
 
   React.useEffect(() => {
     const t = setInterval(() => {
@@ -36,6 +41,7 @@ export default function IntentionScreen(): React.JSX.Element {
 
   const onContinue = async () => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    // If part of a protocol chain, advance to the next step; otherwise just go back.
     if (payload) advancePreEventProtocol(router, payload);
     else router.back();
   };

@@ -1,10 +1,14 @@
+/**
+ * Animated central orb for guided breathing sessions: grows/shrinks with
+ * inhale/exhale phases and displays a countdown plus optional phase label.
+ */
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, Text, View } from 'react-native';
 import { colors, spacing } from '../constants/theme';
 
 interface BreathingOrbProps {
-  phaseLabel: string;
-  duration: number;
+  phaseLabel: string; // e.g. "Inhale", "Hold", "Exhale"; drives which way the orb animates
+  duration: number; // seconds the current phase lasts; used as the animation duration
   secondsLeft: number;
   /** When false, only the countdown is shown on the orb (e.g. session screen). */
   showPhaseLabel?: boolean;
@@ -25,13 +29,16 @@ export default function BreathingOrb({
   useEffect(() => {
     if (paused) return;
     const label = phaseLabel.toLowerCase();
+    // Orb grows on inhale, shrinks on exhale, and rests at 1x for any other phase (e.g. hold).
     let target = 1;
     if (label.includes('inhale')) target = 1.15;
     else if (label.includes('exhale')) target = 0.88;
 
-    const d = duration * 1000;
+    const d = duration * 1000; // convert phase duration (seconds) to ms for Animated.timing
     const easing = Easing.inOut(Easing.ease);
 
+    // The two outer rings scale slightly less/more than the orb (95%/105% of target) so they
+    // trail visually behind the orb's edge rather than moving in lockstep with it.
     Animated.parallel([
       Animated.timing(orbScale, {
         toValue: target,

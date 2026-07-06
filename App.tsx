@@ -1,3 +1,6 @@
+// NOTE: unused default Expo template component. This app boots via `index.ts`
+// -> `expo-router/entry`, which renders screens from the `app/` directory
+// instead of this component; App.tsx is left over from `expo init` scaffolding.
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet, Text, View } from 'react-native';
 

@@ -1,3 +1,7 @@
+/**
+ * SessionScreen — guided breathing session with an animated orb and phase timer;
+ * used both standalone and as the "Breath" step in a chained pre-event protocol.
+ */
 import React from 'react';
 import { Alert, Animated, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
@@ -12,7 +16,7 @@ import { colors, radius, spacing } from '@/src/constants/theme';
 import { useStreakStore } from '@/src/store/useStreakStore';
 import { advancePreEventProtocol, decodePreEventPayload } from '@/src/utils/preEventChain';
 
-const FADE_MS = 300;
+const FADE_MS = 300; // crossfade duration (ms) for the phase label text swap
 const SESSION_BG = colors.sessionBg;
 
 const phaseLabelColors: Record<string, string> = {
@@ -45,8 +49,9 @@ export default function SessionScreen(): React.JSX.Element {
   const peRaw = typeof params.pe === 'string' ? params.pe : params.pe?.[0];
   const checkInToday = useStreakStore((state) => state.checkInToday);
   const technique = techniques.find((item) => item.id === techniqueId) ?? techniques[0];
+  // Present only when reached via the pre-event protocol chain; null for standalone sessions.
   const preEventPayload = React.useMemo(() => decodePreEventPayload(peRaw), [peRaw]);
-  const preEventAdvancedRef = React.useRef(false);
+  const preEventAdvancedRef = React.useRef(false); // guards against double-advancing the protocol on re-renders
   const phases =
     technique.phases.length > 0
       ? technique.phases
@@ -78,14 +83,14 @@ export default function SessionScreen(): React.JSX.Element {
   }, [done, preEventPayload, router]);
 
   const bgAnim = React.useRef(new Animated.Value(0)).current;
-  const barProgress = React.useRef(new Animated.Value(0)).current;
+  const barProgress = React.useRef(new Animated.Value(0)).current; // 0-1 fill of the active phase's progress segment
   const barAnimRef = React.useRef<Animated.CompositeAnimation | null>(null);
-  const [barRowWidth, setBarRowWidth] = React.useState<number>(0);
+  const [barRowWidth, setBarRowWidth] = React.useState<number>(0); // measured width of the progress bar row, for segment sizing
   const phaseLabelOpacity = React.useRef(new Animated.Value(1)).current;
-  const [displayLabel, setDisplayLabel] = React.useState<string>(phases[0]?.label ?? 'Inhale');
-  const prevPhaseIndex = React.useRef(0);
-  const secondsLeftRef = React.useRef(secondsLeft);
-  const barPhaseRef = React.useRef(-1);
+  const [displayLabel, setDisplayLabel] = React.useState<string>(phases[0]?.label ?? 'Inhale'); // label shown during crossfade (lags currentPhaseIndex)
+  const prevPhaseIndex = React.useRef(0); // last phase index that triggered a label crossfade
+  const secondsLeftRef = React.useRef(secondsLeft); // mirrors secondsLeft for use inside effects without retriggering them
+  const barPhaseRef = React.useRef(-1); // phase index the progress bar animation was last started for
 
   secondsLeftRef.current = secondsLeft;
 
@@ -118,6 +123,7 @@ export default function SessionScreen(): React.JSX.Element {
         if (nextRound > technique.rounds) {
           setDone(true);
           setIsPlaying(false);
+          // Persist last-session snapshot and record the daily streak check-in on completion.
           void (async () => {
             await AsyncStorage.setItem(
               'pausd-last-session',
@@ -132,6 +138,7 @@ export default function SessionScreen(): React.JSX.Element {
           })();
           return 0;
         }
+        // Medium haptic tap marks each phase transition (inhale/hold/exhale).
         void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
         setCurrentPhaseIndex(nextPhase);
         setCurrentRound(nextRound);
@@ -183,6 +190,7 @@ export default function SessionScreen(): React.JSX.Element {
       barProgress.setValue(0);
       barPhaseRef.current = currentPhaseIndex;
     }
+    // New phase animates its full duration; a resumed phase (e.g. after pause) animates only the remaining time.
     const durationMs = isNewPhase ? phaseDurationSec * 1000 : Math.max(120, secondsLeftRef.current * 1000);
     const anim = Animated.timing(barProgress, { toValue: 1, duration: durationMs, useNativeDriver: false });
     barAnimRef.current = anim;

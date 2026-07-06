@@ -1,3 +1,5 @@
+/** JournalScreen — companion-mode tab showing the mood chart, weekly insights, recent entries, and check-in composer. */
+
 import React, { useMemo } from 'react';
 import {
   KeyboardAvoidingView,
@@ -48,13 +50,14 @@ function getChartInsights(entries: MoodScoreEntry[]): ChartInsights {
     return { headline: 'Your mood has been steady', sub: '' };
   }
 
+  // Average mood score (1-5) over the last 7 days buckets the headline into upward/steady/rough.
   const average = last7.reduce((sum, e) => sum + e.score, 0) / last7.length;
   let headline = 'Your mood has been steady';
   if (average >= 3.5) headline = "You've been trending upward";
   else if (average < 2.5) headline = "Rough week — that's okay.";
 
   const best = last7.reduce((a, b) => (b.score > a.score ? b : a));
-  const bestPercent = Math.round((best.score / 5) * 100);
+  const bestPercent = Math.round((best.score / 5) * 100); // Score out of 5 scaled to a percentage.
   const bestDayName = DAY_NAMES[new Date(best.date).getDay()] ?? 'Today';
   const sub = `Best day: ${bestDayName} · ${bestPercent}%`;
 
@@ -65,12 +68,12 @@ function getChartInsights(entries: MoodScoreEntry[]): ChartInsights {
 export default function JournalScreen(): React.JSX.Element {
   const { entries, addEntry, getTodayEntry } = useMoodStore();
   const today = getTodayEntry();
-  const [showComposer, setShowComposer] = React.useState<boolean>(false);
+  const [showComposer, setShowComposer] = React.useState<boolean>(false); // Toggles the daily check-in modal
   const [score, setScore] = React.useState<number>(today?.score ?? 3);
   const [note, setNote] = React.useState<string>('');
 
   const insights = useMemo(() => getChartInsights(entries), [entries]);
-  const recentEntries = entries.slice(-7).reverse();
+  const recentEntries = entries.slice(-7).reverse(); // Last 7 entries, most recent first
 
   const openComposer = (): void => {
     setShowComposer(true);

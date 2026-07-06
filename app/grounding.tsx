@@ -1,3 +1,7 @@
+/**
+ * GroundingScreen — 5-4-3-2-1 sensory grounding exercise; usable standalone (crisis-style
+ * dark UI) or as the "Ground" step in a chained pre-event protocol.
+ */
 import React from 'react';
 import { Animated, Pressable, StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
@@ -9,7 +13,7 @@ import Svg, { Ellipse, Line, Path } from 'react-native-svg';
 import { colors, radius } from '@/src/constants/theme';
 import { advancePreEventProtocol, decodePreEventPayload } from '@/src/utils/preEventChain';
 
-const FADE_MS = 200;
+const FADE_MS = 200; // crossfade duration (ms) between grounding steps
 
 /** Eye icon for the “5 things you can see” step. */
 function IconSee(): React.JSX.Element {
@@ -103,9 +107,10 @@ export default function GroundingScreen(): React.JSX.Element {
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ pe?: string | string[] }>();
   const peRaw = typeof params.pe === 'string' ? params.pe : params.pe?.[0];
+  // Present only when reached via the pre-event protocol chain; null for standalone crisis use.
   const prePayload = React.useMemo(() => decodePreEventPayload(peRaw), [peRaw]);
 
-  const [index, setIndex] = React.useState<number>(0);
+  const [index, setIndex] = React.useState<number>(0); // current step in the 5-4-3-2-1 sequence
   const opacity = React.useRef(new Animated.Value(1)).current;
   const done = index >= steps.length;
 
@@ -137,6 +142,7 @@ export default function GroundingScreen(): React.JSX.Element {
   };
 
   const onFeelBetter = (): void => {
+    // Standalone (non-protocol) exit: return to prior screen, or home if grounding was the entry point.
     if (router.canGoBack()) {
       router.back();
     } else {

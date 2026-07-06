@@ -3,6 +3,9 @@
  */
 
 // ─── Colors ────────────────────────────────────────────────────────────────
+// Naming convention: `crisis*` / `companion*` keys are scoped to their
+// respective UI mode; unprefixed keys (textPrimary, accent, white05, etc.)
+// are shared across the app or are older tokens predating the mode split.
 
 export const colors = {
   crisisBg: '#0A0A0A',

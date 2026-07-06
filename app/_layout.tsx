@@ -1,3 +1,7 @@
+/**
+ * RootLayout — top-level Expo Router layout mounted once at app start.
+ * Loads fonts, waits for persisted user store hydration, then registers all screens.
+ */
 import React, { useEffect } from 'react';
 
 import { useFonts, DMSans_400Regular, DMSans_600SemiBold } from '@expo-google-fonts/dm-sans';
@@ -6,6 +10,11 @@ import * as SplashScreen from 'expo-splash-screen';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { useUserStore, type UserStoreState } from '@/src/store/useUserStore';
+import {
+  configureNotificationHandler,
+  scheduleDailyReminder,
+  scheduleStreakProtection,
+} from '@/src/utils/notifications';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -17,6 +26,9 @@ export default function RootLayout(): React.JSX.Element | null {
   });
 
   const hydrated = useUserStore((s: UserStoreState) => s._hydrated);
+  const notificationsEnabled = useUserStore((s: UserStoreState) => s.notificationsEnabled);
+  const reminderTime = useUserStore((s: UserStoreState) => s.reminderTime);
+  const streakProtectionEnabled = useUserStore((s: UserStoreState) => s.streakProtectionEnabled);
   const segments = useSegments();
 
   // Hide splash once fonts and AsyncStorage rehydration are ready.
@@ -25,6 +37,23 @@ export default function RootLayout(): React.JSX.Element | null {
       void SplashScreen.hideAsync();
     }
   }, [fontsLoaded, hydrated]);
+
+  // Re-sync scheduled notifications with stored preferences once hydrated, so a
+  // reinstall or an OS-level notification clear doesn't silently disable reminders.
+  useEffect(() => {
+    if (!hydrated) return;
+
+    configureNotificationHandler();
+
+    if (notificationsEnabled) {
+      const [hour, minute] = reminderTime.split(':').map(Number);
+      void scheduleDailyReminder(hour ?? 8, minute ?? 0);
+    }
+
+    if (streakProtectionEnabled) {
+      void scheduleStreakProtection();
+    }
+  }, [hydrated, notificationsEnabled, reminderTime, streakProtectionEnabled]);
 
   // Dev-only route segment logging.
   useEffect(() => {

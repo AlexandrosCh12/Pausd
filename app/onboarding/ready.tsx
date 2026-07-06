@@ -1,3 +1,5 @@
+/** ReadyScreen — onboarding step 2 of 2: confirms setup and drops the user into crisis home on completion. */
+
 import React from 'react';
 import { StatusBar, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
@@ -18,7 +20,7 @@ export default function ReadyScreen(): React.JSX.Element {
   const goHome = async (): Promise<void> => {
     await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     completeOnboarding();
-    setCrisisMode(true);
+    setCrisisMode(true); // New users always land in crisis mode first.
     router.replace('/(tabs)/index');
   };
 

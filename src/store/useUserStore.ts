@@ -89,6 +89,7 @@ export const useUserStore = create<UserStoreState>()(
     {
       name: 'pausd-user',
       storage: createJSONStorage(() => AsyncStorage),
+      // Only persist plain preference data — omit hydration flag and action functions.
       partialize: (state) => ({
         mode: state.mode,
         reasons: state.reasons,
@@ -100,6 +101,8 @@ export const useUserStore = create<UserStoreState>()(
         streakProtectionEnabled: state.streakProtectionEnabled,
         onboardingComplete: state.onboardingComplete,
       }),
+      // Defensively coerces each persisted field back to a valid type/shape before merging,
+      // guarding against corrupted storage or legacy (pre-migration) persisted values.
       merge: (persisted, current) => {
         const p = persisted as Partial<UserPrefs> | undefined;
         if (!p || typeof p !== 'object') return current;

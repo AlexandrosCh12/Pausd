@@ -1,22 +1,30 @@
+/**
+ * Row of five selectable mood-face icons (1-5) used for mood check-in input,
+ * with a glow highlight on the active selection. See also MoodFaceSVG.tsx
+ * for the simpler single-face variant used elsewhere.
+ */
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import type { MoodFaceVariant } from './MoodFaceSVG';
 
 interface MoodFacesProps {
-  activeScore: number | null;
+  activeScore: number | null; // currently selected mood score, or null if none chosen yet
   onSelect: (score: number) => void;
-  variant?: MoodFaceVariant;
+  variant?: MoodFaceVariant; // color palette based on which screen/mode renders it
 }
 
 const MOOD_SCORES = [1, 2, 3, 4, 5] as const;
 
+// Per-variant stroke/fill colors for active vs. inactive faces, plus the glow color
+// shown behind the active selection.
 const VARIANT_STROKES: Record<MoodFaceVariant, { active: string; inactive: string; inactiveOpacity: number; glow: string }> = {
   crisis: { active: '#7854C8', inactive: '#FFFFFF', inactiveOpacity: 0.22, glow: 'rgba(120,84,200,0.2)' },
   companion: { active: '#7854C8', inactive: '#1A1A1A', inactiveOpacity: 0.18, glow: 'rgba(120,84,200,0.12)' },
   completion: { active: '#7854C8', inactive: '#FFFFFF', inactiveOpacity: 0.2, glow: 'rgba(120,84,200,0.15)' },
 };
 
+/** Builds the SVG mouth curve path for a given mood score (1=deep frown ... 5=big smile). */
 function mouthPath(score: number): string {
   const cx = 14;
   const mouthY = 19;
@@ -35,6 +43,7 @@ function mouthPath(score: number): string {
   }
 }
 
+/** Single face icon within the row; `active` toggles color/stroke weight and eyebrow rendering for score 1. */
 function MoodFaceSvg({
   score,
   active,
@@ -77,6 +86,7 @@ function MoodFaceSvg({
   );
 }
 
+/** Renders the 1-5 selectable mood row and highlights `activeScore` with a glow. */
 export default function MoodFaces({
   activeScore,
   onSelect,

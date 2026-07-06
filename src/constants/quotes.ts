@@ -1,3 +1,4 @@
+/** Rotating pool of short affirmations shown on the companion home screen. */
 export const dailyQuotes = [
   { quote: 'This moment is enough. You do not have to fix everything right now.', author: 'Pausd' },
   { quote: 'Let your breath be an anchor — gentle, steady, yours.', author: 'Pausd' },

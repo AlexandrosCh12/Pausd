@@ -1,3 +1,7 @@
+/**
+ * Card shown in crisis mode offering quick actions: call for help, breathe,
+ * or use a grounding exercise. Includes a pulsing indicator dot.
+ */
 import { useRouter } from 'expo-router';
 import React, { useEffect, useRef } from 'react';
 import { Alert, Animated, Easing, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -59,9 +63,11 @@ function IconChevron({ color }: { color: string }): React.JSX.Element {
   );
 }
 
+/** Small dot that pulses (scales 1 -> 1.4 -> 1) on a continuous 2s cycle to draw attention. */
 function PulsingDot(): React.JSX.Element {
   const scale = useRef(new Animated.Value(1)).current;
   useEffect(() => {
+    // 1000ms grow + 1000ms shrink, looped indefinitely until unmount.
     const loop = Animated.loop(
       Animated.sequence([
         Animated.timing(scale, { toValue: 1.4, duration: 1000, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
@@ -78,11 +84,12 @@ function PulsingDot(): React.JSX.Element {
   );
 }
 
+/** Main crisis quick-actions card: call/text support, breathing, or grounding. */
 export default function CrisisSupportCard(): React.JSX.Element {
   const router = useRouter();
 
   const openTalk = () => {
-    const url = 'tel:988';
+    const url = 'tel:988'; // US 988 Suicide & Crisis Lifeline
     void (async () => {
       if (await Linking.canOpenURL(url)) await Linking.openURL(url);
       else

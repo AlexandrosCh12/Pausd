@@ -1,3 +1,7 @@
+/**
+ * Bottom-sheet settings modal used from the companion home screen: notification
+ * reminder, streak protection, privacy/export/about links, and Pro unlock/manage.
+ */
 import React from 'react';
 import {
   Alert,
@@ -21,6 +25,13 @@ import Toggle from '@/src/components/Toggle';
 import { colors } from '@/src/constants/theme';
 import { useMoodStore } from '@/src/store/useMoodStore';
 import { useUserStore, type UserStoreState } from '@/src/store/useUserStore';
+import {
+  cancelAllNotifications,
+  cancelStreakProtection,
+  requestPermissions,
+  scheduleDailyReminder,
+  scheduleStreakProtection,
+} from '@/src/utils/notifications';
 
 interface SettingsModalProps {
   visible: boolean;
@@ -30,8 +41,8 @@ interface SettingsModalProps {
 interface SettingsRowProps {
   icon: React.ReactNode;
   label: string;
-  sub?: string;
-  right?: React.ReactNode;
+  sub?: string; // optional secondary text shown under the label (e.g. formatted reminder time)
+  right?: React.ReactNode; // trailing accessory, e.g. a Toggle or chevron
   onPress?: () => void;
 }
 
@@ -92,12 +103,35 @@ export default function SettingsModal({ visible, onClose }: SettingsModalProps):
 
   const onNotificationsToggle = async (): Promise<void> => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    toggleNotifications();
+
+    if (!notificationsEnabled) {
+      const granted = await requestPermissions();
+      if (!granted) {
+        Alert.alert(
+          'Notifications disabled',
+          'Enable notifications for Pausd in your device Settings to turn on reminders.',
+        );
+        return;
+      }
+      toggleNotifications();
+      const [hour, minute] = reminderTime.split(':').map(Number);
+      await scheduleDailyReminder(hour ?? 8, minute ?? 0);
+    } else {
+      toggleNotifications();
+      await cancelAllNotifications();
+    }
   };
 
   const onStreakProtectionToggle = async (): Promise<void> => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    toggleStreakProtection();
+
+    if (!streakProtectionEnabled) {
+      toggleStreakProtection();
+      await scheduleStreakProtection();
+    } else {
+      toggleStreakProtection();
+      await cancelStreakProtection();
+    }
   };
 
   const onPrivacyPress = async (): Promise<void> => {
@@ -128,6 +162,8 @@ export default function SettingsModal({ visible, onClose }: SettingsModalProps):
     Alert.alert('Coming Soon', 'Subscription management coming soon.');
   };
 
+  // NOTE: version falls back to a hardcoded '1.0.0' if app config lookup fails, but the
+  // About alert below always shows the literal string "Version 1.0.0" regardless of `version`.
   return (
     <Modal
       transparent

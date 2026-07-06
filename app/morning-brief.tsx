@@ -1,3 +1,7 @@
+/**
+ * MorningBriefScreen — modal shown as a daily companion-mode check-in; surfaces a
+ * mood-based insight and a one-tap suggested breathing technique for the day.
+ */
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
 import React from 'react';
@@ -17,11 +21,16 @@ interface InsightResult {
   techniqueId: string;
 }
 
+/**
+ * Picks a mood-based insight + suggested technique: prioritizes a recurring
+ * "hard day of the week" pattern, otherwise falls back to a 7-day mood average.
+ */
 function getInsight(entries: MoodEntry[]): InsightResult {
   const last7 = entries.slice(-7);
   const avg = last7.reduce((a, b) => a + b.score, 0) / last7.length;
   const dayOfWeek = new Date().getDay();
 
+  // Historical entries logged on the same weekday as today, to detect day-specific patterns.
   const sameDayEntries = entries.filter((e) => new Date(e.date).getDay() === dayOfWeek);
   const sameDayAvg =
     sameDayEntries.length > 0
@@ -72,6 +81,7 @@ function IconLungs(): React.JSX.Element {
   );
 }
 
+/** Daily greeting modal with a personalized mood insight and suggested technique. */
 export default function MorningBriefScreen(): React.JSX.Element {
   const router = useRouter();
   const entries = useMoodStore((s) => s.entries);
@@ -83,6 +93,7 @@ export default function MorningBriefScreen(): React.JSX.Element {
   const onStartTechnique = async () => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     router.back();
+    // Delay push until this modal has dismissed so /session doesn't stack behind it.
     setTimeout(() => {
       router.push({
         pathname: '/session',

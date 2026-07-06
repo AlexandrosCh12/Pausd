@@ -1,3 +1,7 @@
+/**
+ * CompletionScreen — shown after a crisis breathing session finishes; celebrates
+ * completion, captures a post-session mood check-in, and offers next-step actions.
+ */
 import React, { useEffect, useRef, useState } from 'react';
 import { Animated, StatusBar, Text, TouchableOpacity, View } from 'react-native';
 
@@ -34,7 +38,7 @@ export default function CompletionScreen(): React.JSX.Element {
   const setCrisisMode = useModeStore((s) => s.setCrisisMode);
   const addEntry = useMoodStore((s) => s.addEntry);
   const getTodayEntry = useMoodStore((s) => s.getTodayEntry);
-  const [activeScore, setActiveScore] = useState<number | null>(() => getTodayEntry()?.score ?? null);
+  const [activeScore, setActiveScore] = useState<number | null>(() => getTodayEntry()?.score ?? null); // pre-selects today's mood if already logged
   const scaleAnim = useRef(new Animated.Value(0.6)).current;
   const opacityAnim = useRef(new Animated.Value(0)).current;
 
@@ -63,6 +67,7 @@ export default function CompletionScreen(): React.JSX.Element {
 
   const imOkay = async (): Promise<void> => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    // Exiting crisis mode switches the home tab back to the light companion UI.
     setCrisisMode(false);
     router.replace('/(tabs)/index');
   };

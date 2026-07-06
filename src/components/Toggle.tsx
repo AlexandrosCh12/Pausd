@@ -1,3 +1,7 @@
+/**
+ * Custom on/off switch styled to match the app theme; used in settings rows
+ * (e.g. notifications, streak protection) in place of the native Switch.
+ */
 import React from 'react';
 import { StyleSheet, TouchableOpacity, View } from 'react-native';
 
